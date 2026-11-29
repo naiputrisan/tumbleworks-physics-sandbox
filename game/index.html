@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TUMBLEWORKS — Physics Sandbox</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0c0e13; color: #eef1f5;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #wrap { position: relative; width: 1280px; height: 720px; margin: 0 auto; overflow: hidden; }
+  #game { display: block; width: 1280px; height: 720px; touch-action: none; cursor: crosshair; }
+  .bar { position: absolute; left: 0; right: 0; display: flex; gap: 6px; align-items: center;
+    padding: 8px 10px; background: rgba(20, 24, 33, 0.88); z-index: 5; }
+  #topbar { top: 0; border-bottom: 1px solid #39415a; }
+  #bottombar { bottom: 0; border-top: 1px solid #39415a; font-size: 13px; }
+  button { background: #252b38; color: #eef1f5; border: 1px solid #39415a; border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; }
+  button:hover { background: #2f3648; }
+  button.active, button.on { background: #ffd166; color: #141821; border-color: #ffd166; font-weight: 600; }
+  .tool .k { display: inline-block; min-width: 16px; text-align: center; background: rgba(0,0,0,0.25);
+    border-radius: 3px; margin-right: 4px; font-size: 11px; padding: 1px 3px; }
+  .tool.active .k { background: rgba(0,0,0,0.15); }
+  #challengeTabs { display: flex; gap: 6px; margin-left: 10px; }
+  .tab.active { background: #4fc3f7; border-color: #4fc3f7; color: #0c0e13; }
+  .spacer { flex: 1; }
+  .meter { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+  #wreckBar { width: 130px; height: 12px; background: #1a1e28; border: 1px solid #39415a; border-radius: 6px; overflow: hidden; }
+  #wreckFill { height: 100%; width: 0%; background: linear-gradient(90deg, #4fc3f7, #ffd166, #e5534b); }
+  #wreckPct { min-width: 38px; font-weight: 700; }
+  .stat b { color: #ffd166; }
+  #toolHint { color: #9aa3b5; }
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10, 12, 18, 0.72); z-index: 10; }
+  #overlay.show { display: flex; }
+  .card { background: #1b2030; border: 1px solid #39415a; border-radius: 14px; padding: 28px 34px;
+    max-width: 560px; text-align: center; box-shadow: 0 12px 48px rgba(0,0,0,0.5); }
+  .card h1 { margin: 0 0 4px; font-size: 42px; letter-spacing: 2px; color: #ffd166; }
+  .card h2 { margin: 0 0 10px; font-size: 30px; color: #ffd166; }
+  .card p { color: #c6cddb; line-height: 1.55; margin: 8px 0; }
+  .card .big { font-size: 17px; color: #eef1f5; }
+  .card button { font-size: 17px; padding: 10px 26px; margin-top: 12px; background: #ffd166;
+    color: #141821; border-color: #ffd166; font-weight: 700; }
+  .keys { font-size: 12px; color: #9aa3b5; margin-top: 14px; line-height: 1.7; }
+  .keys b { color: #eef1f5; background: #252b38; border: 1px solid #39415a; border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div class="bar" id="topbar">
+    <div id="toolbar" style="display:flex; gap:6px;"></div>
+    <div id="challengeTabs"></div>
+    <div class="spacer"></div>
+    <div class="meter"><span>Wreck</span><div id="wreckBar"><div id="wreckFill"></div></div><span id="wreckPct">0%</span></div>
+    <div class="stat">Score <b id="scoreVal">0</b> · Best <b id="bestVal">0</b></div>
+  </div>
+
+  <div class="bar" id="bottombar">
+    <b id="challengeName">Tower Takedown</b><span id="challengeGoal" style="color:#9aa3b5"></span>
+    <div class="spacer"></div>
+    <span id="toolHint"></span>
+    <div class="spacer"></div>
+    <button id="gravityBtn" title="Flip gravity (G)">⬇ Gravity</button>
+    <button id="windBtn" title="Toggle wind (W)">🌬 Wind</button>
+    <button id="slowBtn" title="Slow motion (S)">🐢 Slow-mo</button>
+    <button id="pauseBtn" title="Pause (Space)">⏸ Pause</button>
+    <button id="resetBtn" title="Reset challenge (R)">↺ Reset</button>
+    <button id="clearBtn" title="Rebuild the challenge scene (C)">🧹 Clear</button>
+    <button id="muteBtn" title="Toggle sound">🔊 Sound</button>
+  </div>
+
+  <div id="overlay">
+    <div class="card" id="titleCard">
+      <h1>TUMBLEWORKS</h1>
+      <p class="big">A physics sandbox. Build it, break it, rebuild it better.</p>
+      <p>Drop balls, crates, planks, wheels and springs. Pour sand. Flip gravity.
+      Blow things up. Four challenges: knock the tower down, roll the boulder
+      across the gap, topple every domino — or just play in the sand.</p>
+      <button id="playBtn">▶ Play</button>
+      <div class="keys">
+        <b>1–9</b> tools · <b>G</b> gravity flip · <b>W</b> wind · <b>S</b> slow-mo ·
+        <b>Space</b> pause · <b>R</b> reset · <b>C</b> clear<br>
+        Drag with Grab to throw things. Springs link two bodies — or a body to a point.
+      </div>
+    </div>
+    <div class="card" id="winCard" hidden>
+      <h2>🎉 Challenge complete!</h2>
+      <p class="big">You cleared <b id="winChallenge"></b>.</p>
+      <p>Score: <b id="winScore" style="color:#ffd166"></b></p>
+      <button id="againBtn">↺ Play again</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
