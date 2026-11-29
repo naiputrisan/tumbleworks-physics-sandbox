@@ -1,19 +1,24 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// TUMBLEWORKS — the hand-in program for best-physics-sandbox-game-20261129-0300
+// (Node 22, standard library only). The game is this directory's game/
+// folder: plain static files a desktop browser loads offline (game/index.html
+// and its ES modules, no library and no network request). This program copies
+// game/ and screenshots/ from beside this file to /output and writes
+// /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library — the same shape as the kit starter's hand-in, reworded
+// and extended for this entry (it also prints the dossier's size, since the
+// grader keeps /output and the local run is the only place the maker sees it).
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// The game itself: a 2D physics sandbox with a custom rigid-body engine
+// (SAT contacts, warm-started impulses, sleep), nine tools, four challenges,
+// a wreck meter and a win card. Its screenshots are in screenshots/ (the
+// first by name is the cover).
+//
+// Serve it locally with `node serve.ts`, then open http://localhost:8081.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -174,4 +179,16 @@ function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err
     ...found.map((line) => `  ${line}`),
     `(buildDossier stopped at the first it met: ${err.message})`,
   ].join('\n');
+}
+
+// Local-run summary, printed after a successful hand-in: the grader keeps
+// /output, so this is the only place the maker sees the dossier's size.
+// (On a refusal, process.exitCode is already 1 and nothing is printed here.)
+if (process.exitCode !== 1) {
+  try {
+    const bytes = statSync(join(out, 'dossier.json')).size;
+    console.log(`TUMBLEWORKS hand-in: dossier.json is ${bytes.toLocaleString('en-US')} bytes (cap 1.5 MiB)`);
+  } catch {
+    // The refusal report above already said why there is no dossier.
+  }
 }
